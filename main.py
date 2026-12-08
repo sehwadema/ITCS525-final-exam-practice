@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from asteval import Interpreter
 
-from calculator import expand_percent
+from models import Expression, CalculatorLog
 
 HISTORY_MAX = 1000
 
@@ -29,9 +29,11 @@ aeval = Interpreter(
 
 
 @app.post("/calculate")
-def calculate(expr: str):
+def calculate(expression: Expression):
+    expr = expression.expr
+
     try:
-        code = expand_percent(expr)
+        code = expression.expand_percent()
         result = aeval(code)
 
         if aeval.error:
@@ -52,8 +54,8 @@ def calculate(expr: str):
 
 
 @app.get("/history")
-def get_history():
-    return list(history)
+def get_history(limit: int = 50) -> list[CalculatorLog]:
+    return list(history)[:limit]
 
 
 @app.delete("/history")
