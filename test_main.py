@@ -3,8 +3,8 @@ from collections import deque
 
 from fastapi.testclient import TestClient
 
-import main
-from main import app
+from app.main import app
+from app import dependencies
 
 client = TestClient(app)
 
@@ -59,7 +59,12 @@ def test_missing_expression_returns_validation_error():
 
 
 def test_history_records_only_successes_and_can_be_cleared(monkeypatch):
-    monkeypatch.setattr(main, "history", deque(maxlen=main.HISTORY_MAX))
+    monkeypatch.setattr(
+    dependencies,
+    "history",
+    deque(maxlen=dependencies.HISTORY_MAX)
+    )
+   
 
     assert client.post("/calculate", json={"expr": "2 + 3"}).json()["ok"] is True
     assert client.post("/calculate", json={"expr": "1 / 0"}).json()["ok"] is False
