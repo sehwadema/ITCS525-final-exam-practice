@@ -13,3 +13,8 @@ class ExpressionIn(BaseExpression):
 class ExpressionOut(BaseExpression):
     timestamp: datetime
     result: int | float
+
+
+class HistoryOut(ExpressionOut):
+    id: int
+    session_id: int

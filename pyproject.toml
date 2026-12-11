@@ -10,6 +10,9 @@ requires-python = ">=3.12"
 dependencies = [
     "asteval>=1.0.10",
     "fastapi[standard]>=0.165.2",
+    "mysql-connector-python",
+    "sqlalchemy",
+    "sqlmodel>=0.0.50",
 ]
 
 [project.scripts]

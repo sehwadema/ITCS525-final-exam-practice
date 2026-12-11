@@ -1,13 +1,13 @@
-
-from datetime import datetime, timezone
-from collections import deque
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from asteval import Interpreter
+from sqlmodel import Session
 
 from app.schemas import ExpressionIn
-from app.dependencies import expand_percent, get_history
+from app.dependencies import expand_percent
+from app.database import get_session
+from app.persistence import save_calculation
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ router = APIRouter()
 def calculate(
     expression: ExpressionIn,
     code: Annotated[str, Depends(expand_percent)],
-    history: Annotated[deque, Depends(get_history)]
+    db: Annotated[Session, Depends(get_session)]
 ):
     expr = expression.expr
 
@@ -25,13 +25,11 @@ def calculate(
         result = evaluator(code)
 
         if evaluator.error:
-            raise ValueError(str(evaluator.error[0].get_error()))
+            raise ValueError(
+                str(evaluator.error[0].get_error())
+            )
 
-        history.appendleft({
-            "timestamp": datetime.now(timezone.utc),
-            "expr": expr,
-            "result": result
-        })
+        save_calculation(db, expr, result)
 
         return {
             "ok": True,
@@ -41,6 +39,8 @@ def calculate(
         }
 
     except Exception as e:
+        db.rollback()
+
         return {
             "ok": False,
             "expr": expr,

@@ -1,26 +1,54 @@
-
-from collections import deque
+from datetime import timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from sqlmodel import Session, select
 
-from app.schemas import ExpressionOut
-from app.dependencies import get_history
+from app.schemas import HistoryOut
+from app.database import get_session
+from app.models import CalculationSession, CalculatorLog
 
 router = APIRouter()
 
 
 @router.get("/history")
 def read_history(
-    history: Annotated[deque, Depends(get_history)],
+    db: Annotated[Session, Depends(get_session)],
     limit: int = 50
-) -> list[ExpressionOut]:
-    return list(history)[:limit]
+) -> list[HistoryOut]:
+
+    logs = db.exec(
+        select(CalculatorLog)
+        .order_by(
+            CalculatorLog.timestamp.desc(),
+            CalculatorLog.id.desc()
+        )
+        .limit(limit)
+    ).all()
+
+    return [
+        HistoryOut(
+            id=log.id,
+            session_id=log.session_id,
+            expr=log.expression,
+            result=log.result,
+            timestamp=log.timestamp.replace(tzinfo=timezone.utc)
+        )
+        for log in logs
+    ]
 
 
 @router.delete("/history")
 def clear_history(
-    history: Annotated[deque, Depends(get_history)]
+    db: Annotated[Session, Depends(get_session)]
 ):
-    history.clear()
+    sessions = db.exec(
+        select(CalculationSession)
+    ).all()
+
+    for calculation_session in sessions:
+        db.delete(calculation_session)
+
+    db.commit()
+
     return {"ok": True}

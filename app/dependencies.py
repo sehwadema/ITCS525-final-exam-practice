@@ -1,6 +1,5 @@
 
 import re
-from collections import deque
 from fastapi import HTTPException
 from app.schemas import ExpressionIn
 
@@ -46,13 +45,3 @@ def expand_percent(expression: ExpressionIn) -> str:
             status_code=400,
             detail=str(e)
         ) from e
-
-
-# History storage
-HISTORY_MAX = 1000
-
-history = deque(maxlen=HISTORY_MAX)
-
-
-def get_history():
-    return history
