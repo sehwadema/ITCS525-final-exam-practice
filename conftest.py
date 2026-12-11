@@ -1,11 +1,12 @@
 import os
+
 import pytest
-
-from sqlalchemy.engine import make_url
-from sqlmodel import SQLModel, Session, create_engine
 from fastapi.testclient import TestClient
+from sqlmodel import SQLModel, Session
 
-os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
+# Tests always use an isolated, in-memory SQLite database. This must be set
+# before importing application modules, which create the database engine.
+os.environ["DATABASE_URL"] = "sqlite://"
 
 from app.main import app
 from app.database import engine, get_session
@@ -13,8 +14,6 @@ from app.database import engine, get_session
 
 @pytest.fixture
 def client():
-    assert engine.url.database == "appdb_test"
-
     SQLModel.metadata.drop_all(engine)
     SQLModel.metadata.create_all(engine)
 
